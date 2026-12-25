@@ -1,0 +1,32 @@
+@using System.Linq.Expressions
+
+<div>
+    <label>
+        @Label
+        <InputText Value="@Value"
+                   ValueChanged="OnValueChanged"
+                   ValueExpression="@ValueExpression"
+                   @attributes="AdditionalAttributes" />
+    </label>
+    <ValidationMessage For="@ValueExpression" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Value { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public Expression<Func<string>> ValueExpression { get; set; } = default!;
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private Task OnValueChanged(string? value) =>
+        ValueChanged.InvokeAsync(value ?? string.Empty);
+}

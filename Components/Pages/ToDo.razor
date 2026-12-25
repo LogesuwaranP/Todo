@@ -1,0 +1,41 @@
+@page "/todo"
+
+<PageTitle>Todo</PageTitle>
+
+<h1>Todo</h1>
+
+<EditForm Model="newItem" OnValidSubmit="AddTodo">
+    <DataAnnotationsValidator />
+
+    <CustomInputText Label="Title"
+                     @bind-Value="newItem.Title"
+                     placeholder="What needs doing?" />
+    
+    @* Plain HTML input: only validated when you click Add. Kept to compare the two. *@
+    <input @bind="newItem.Description" placeholder="Description" />
+    <ValidationMessage For="() => newItem.Description" />
+
+    <button type="submit">Add</button>
+</EditForm>
+
+@if (Todos.Count == 0)
+{
+    <p>Nothing to do.</p>
+}
+else
+{
+    <ul>
+        @foreach (var todo in Todos)
+        {
+            <li @key="todo.Id">
+                <input type="checkbox" checked="@todo.IsDone" @onchange="() => Toggle(todo.Id)" />
+                <span style="@(todo.IsDone ? "text-decoration: line-through" : null)">@todo.Title</span>
+                @if (!string.IsNullOrWhiteSpace(todo.Description))
+                {
+                    <small> - @todo.Description</small>
+                }
+                <button @onclick="() => Delete(todo.Id)">Delete</button>
+            </li>
+        }
+    </ul>
+}

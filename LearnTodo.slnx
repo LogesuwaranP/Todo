@@ -1,3 +1,9 @@
 <Solution>
-  <Project Path="LearnTodo.csproj" />
+  <Folder Name="/Api/">
+    <Project Path="Api/LearnTodo.Sdk/LearnTodo.Sdk.csproj" />
+    <Project Path="Api/LearnTodo.Server/LearnTodo.Server.csproj" />
+  </Folder>
+  <Folder Name="/UI/">
+    <Project Path="UI/LearnTodo.Web/LearnTodo.Web.csproj" />
+  </Folder>
 </Solution>

@@ -1,20 +1,20 @@
-using LearnTodo.Sdk.Models;
-
 namespace LearnTodo.Server.Services;
+
+using LearnTodo.Sdk.Models.Todos;
 
 // In-memory store, registered as a singleton: data is shared by all requests and lost on restart.
 public class TodoService
 {
     private readonly Lock _lock = new();
 
-    private readonly List<TodoItem> _todos =
+    private readonly List<TodoResponse> _todos =
     [
-        new(Guid.NewGuid(), "Buy groceries", "Milk, eggs, bread", false),
-        new(Guid.NewGuid(), "Pay electricity bill", null, false),
-        new(Guid.NewGuid(), "Book dentist appointment", null, false)
+        new() { Id = Guid.NewGuid(), Title = "Buy groceries", Description = "Milk, eggs, bread" },
+        new() { Id = Guid.NewGuid(), Title = "Pay electricity bill" },
+        new() { Id = Guid.NewGuid(), Title = "Book dentist appointment" }
     ];
 
-    public IReadOnlyList<TodoItem> GetAll()
+    public TodoResponse[] GetAll()
     {
         lock (_lock)
         {
@@ -22,9 +22,9 @@ public class TodoService
         }
     }
 
-    public TodoItem Add(string title, string? description)
+    public TodoResponse Add(CreateTodoRequest request)
     {
-        var todo = new TodoItem(Guid.NewGuid(), title.Trim(), description, false);
+        var todo = new TodoResponse { Id = Guid.NewGuid(), Title = request.Title.Trim(), Description = request.Description };
         lock (_lock)
         {
             _todos.Add(todo);
@@ -33,26 +33,31 @@ public class TodoService
         return todo;
     }
 
-    public bool Toggle(Guid id)
+    public TodoResponse? SetStatus(Guid id, bool isDone)
     {
         lock (_lock)
         {
-            var index = _todos.FindIndex(t => t.Id == id);
-            if (index < 0)
+            var todo = _todos.Find(t => t.Id == id);
+            if (todo is not null)
             {
-                return false;
+                todo.IsDone = isDone;
             }
 
-            _todos[index] = _todos[index] with { IsDone = !_todos[index].IsDone };
-            return true;
+            return todo;
         }
     }
 
-    public bool Delete(Guid id)
+    public TodoResponse? Delete(Guid id)
     {
         lock (_lock)
         {
-            return _todos.RemoveAll(t => t.Id == id) > 0;
+            var todo = _todos.Find(t => t.Id == id);
+            if (todo is not null)
+            {
+                _todos.Remove(todo);
+            }
+
+            return todo;
         }
     }
 }

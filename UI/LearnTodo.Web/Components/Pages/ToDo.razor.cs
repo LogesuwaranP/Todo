@@ -1,6 +1,9 @@
 using LearnTodo.Models;
 using LearnTodo.Sdk;
 using LearnTodo.Sdk.Models;
+using LearnTodo.Sdk.Models.Auth;
+using LearnTodo.Sdk.Models.Todos;
+using LearnTodo.Services.Authentication;
 using Microsoft.AspNetCore.Components;
 
 namespace LearnTodo.Components.Pages;
@@ -11,16 +14,16 @@ public partial class ToDo
     private ILearnTodoApi Api { get; set; } = default!;
 
     [Inject]
-    private TokenStore TokenStore { get; set; } = default!;
+    private TokenStore Tokens { get; set; } = default!;
 
     private readonly LoginFormModel login = new();
     private TodoFormModel newItem = new();
-    private IReadOnlyList<TodoItem> todos = [];
+    private IReadOnlyList<TodoResponse> todos = [];
     private string? error;
 
     protected override async Task OnInitializedAsync()
     {
-        if (TokenStore.Token is not null)
+        if (Tokens.Token is not null)
         {
             await CallApi(() => Task.CompletedTask);
         }
@@ -30,29 +33,36 @@ public partial class ToDo
     {
         await CallApi(async () =>
         {
-            if (!await Api.LoginAsync(new LoginRequest(login.UserName, login.Password)))
-            {
-                error = "Wrong user name or password.";
-            }
+            var response = await Api.Login(new LoginRequest { UserName = login.UserName, Password = login.Password });
+            Tokens.Token = response.Entity;
+            error = response.ErrorDetail?.Message;
         });
         login.Password = string.Empty;
     }
 
     private void Logout()
     {
-        Api.Logout();
+        Tokens.Token = null;
         todos = [];
     }
 
     private Task AddTodo() => CallApi(async () =>
     {
-        await Api.AddTodoAsync(new CreateTodoRequest(newItem.Title, newItem.Description));
+        await Api.CreateTodo(new CreateTodoRequest { Title = newItem.Title, Description = newItem.Description });
         newItem = new();
     });
 
-    private Task Toggle(Guid id) => CallApi(() => Api.ToggleTodoAsync(id));
+    private Task Toggle(TodoResponse todo) => CallApi(async () =>
+    {
+        var response = await Api.SetTodoStatus(todo.Id, new SetTodoStatusRequest { IsDone = !todo.IsDone });
+        error = response.ErrorDetail?.Message;
+    });
 
-    private Task Delete(Guid id) => CallApi(() => Api.DeleteTodoAsync(id));
+    private Task Delete(Guid id) => CallApi(async () =>
+    {
+        var response = await Api.DeleteTodo(id);
+        error = response.ErrorDetail?.Message;
+    });
 
     // Runs an API call, then reloads the list if signed in.
     private async Task CallApi(Func<Task> call)
@@ -61,9 +71,9 @@ public partial class ToDo
         try
         {
             await call();
-            if (TokenStore.Token is not null)
+            if (Tokens.Token is not null)
             {
-                todos = await Api.GetTodosAsync();
+                todos = await Api.GetTodos();
             }
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)

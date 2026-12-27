@@ -4,3 +4,7 @@ obj/
 
 # macOS
 .DS_Store
+
+
+# Visual Studio local state
+.vs/
